@@ -10,7 +10,7 @@ A Python library and desktop app for Windows 10 and 11
 
 [Get started](#get-started) · [Python API](#python-api) · [Project materials](#project-materials)
 
-[Download ZIP](https://github.com/MykhailykMaks/SnapFlow-public/archive/refs/heads/main.zip)
+[Download ZIP](https://github.com/MykhailykMaks/SnapFlow/archive/refs/heads/main.zip)
 
 </div>
 
@@ -33,7 +33,7 @@ Only one app instance runs per Windows session. A new save window opens on the f
 
 ## Get started
 
-Download or clone this repository. Install **Python 3.10+** with **Tcl/Tk**, then run `install.bat` followed by `run.bat` from the project folder. The installer creates a local `.venv`. SnapFlow appears in the Windows notification area. Check the hidden icons menu if its icon is hidden.
+Download and extract the [ZIP archive](https://github.com/MykhailykMaks/SnapFlow/archive/refs/heads/main.zip), or clone this repository. Install **Python 3.10+** with **Tcl/Tk**, then run `install.bat` followed by `run.bat` from the project folder. The installer creates a local `.venv`. SnapFlow appears in the Windows notification area. Check the hidden icons menu if its icon is hidden.
 
 Alternatively, install from the project folder with pip.
 
@@ -44,6 +44,12 @@ python -m pip install .
 # Library and desktop app
 python -m pip install ".[gui]"
 python -m snapflow
+```
+
+To install the library directly from this repository, with Git installed, use the command below. This installs the library without the optional GUI. The repository ZIP is the complete source download. SnapFlow is not currently published to PyPI.
+
+```powershell
+python -m pip install "git+https://github.com/MykhailykMaks/SnapFlow.git"
 ```
 
 The current desktop UI uses Russian labels. The README is available in English and Ukrainian. The report and defense slides are in Ukrainian.
@@ -117,12 +123,44 @@ PngStorage().save(screenshot, Path.cwd(), "output.png")
 
 | Module | Responsibility |
 | --- | --- |
-| `clipboard.py` | Win32 notifications, image reading and FIFO queue |
-| `screenshot.py` | Independent pixels, previews and PNG encoding |
-| `storage.py` | Filename validation and protected file writing |
-| `settings.py` | Local settings loading and saving |
-| `gui.py` | Nonmodal CustomTkinter window using the public API |
-| `tray.py` | Windows notification area icon and menu |
+| [`clipboard.py`](snapflow/clipboard.py) | Win32 notifications, image reading and FIFO queue |
+| [`screenshot.py`](snapflow/screenshot.py) | Independent pixels, previews and PNG encoding |
+| [`storage.py`](snapflow/storage.py) | Filename validation and protected file writing |
+| [`settings.py`](snapflow/settings.py) | Local settings loading and saving |
+| [`gui.py`](snapflow/gui.py) | Nonmodal CustomTkinter window using the public API |
+| [`tray.py`](snapflow/tray.py) | Windows notification area icon and menu |
+
+### Reading the code
+
+Start with [`__init__.py`](snapflow/__init__.py) for the public exports and [`__main__.py`](snapflow/__main__.py) for desktop startup. The app connects the same library objects available to other Python projects.
+
+1. `ClipboardMonitor.start()` starts a background thread with a hidden Win32 message window and an `AddClipboardFormatListener` subscription.
+2. `WM_CLIPBOARDUPDATE` triggers reading PNG, CF_DIBV5 or CF_DIB. The listener retries briefly when the clipboard is busy and tries another image format if decoding fails.
+3. `Screenshot` owns a pixel copy. Duplicate comparison uses a fingerprint of canonical pixels. Accepted images enter a thread-safe FIFO queue.
+4. `SnapFlowApp` checks that internal queue every 120 ms on the Tk thread. It creates one `SaveDialog` at a time. The timer does not repeatedly read the system clipboard.
+5. `PngStorage` validates the filename and encodes to a temporary file in the destination folder before committing the PNG. A conflict requires explicit replacement in the UI.
+6. `SettingsStore` saves the last folder and detection mode. `TrayIcon` handles pause, mode selection and exit on the GUI thread. Shutdown releases the tray and stops the clipboard listener.
+
+### Public API reference
+
+| Object | Main operations |
+| --- | --- |
+| `ClipboardMonitor(detection_mode=DetectionMode.ALL_IMAGES, *, duplicate_window=1.5)` | `start()` / `stop(timeout=3.0)` or a `with` block |
+| `ClipboardMonitor` | `get(timeout=None)`, `get_nowait()`, `pause()`, `resume()` |
+| `ClipboardMonitor` | Read `running`, `paused` and `pending_count`. Read or set `detection_mode`. |
+| `Screenshot(image)` | Read `size`, `created_at` and `suggested_filename`. Create `preview(bounds)` or call `write_png(stream)`. |
+| `PngStorage` | `save(screenshot, folder, filename, *, overwrite=False)` returns a `Path`. |
+| `SettingsStore(path=None)` | `load()` returns `Settings`. `save(settings)` persists it. |
+| `Settings` | `last_folder` and `detection_mode` preferences |
+| `DetectionMode` | `ALL_IMAGES` and `SNIPPING_TOOL` |
+
+Handle `queue.Empty` when waiting for an image times out, `ValueError` for invalid names or arguments, `FileExistsError` for a filename conflict, and filesystem `OSError` failures. Listener startup can raise `OSError` or `TimeoutError`. `stop()` can raise `TimeoutError` if a clipboard owner delays shutdown.
+
+### Local data
+
+The app contains no accounts, API keys, telemetry or upload code. Captured images stay in RAM until processed, and PNGs are written to the folder you choose. There is no persistent screenshot history. The queue has no fixed size limit, so many unprocessed screenshots increase memory use.
+
+Local settings contain your chosen folder path. Keep that file and personal screenshots out of source control. The repository includes neutral demonstration images. `.gitignore` excludes environments, local build folders, `.env` files and logs.
 
 ## Project materials
 
