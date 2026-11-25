@@ -1,0 +1,142 @@
+<div align="center">
+
+# SnapFlow
+
+**Give your screenshots a meaningful filename**
+
+A Python library and desktop app for Windows 10 and 11
+
+**English** · [Українська](README.uk.md)
+
+[Get started](#get-started) · [Python API](#python-api) · [Project materials](#project-materials)
+
+[Download ZIP](https://github.com/MykhailykMaks/SnapFlow-public/archive/refs/heads/main.zip)
+
+</div>
+
+![SnapFlow save window with a sample document](docs/assets/save-window.png)
+
+Take a screenshot with **Win + Shift + S**. SnapFlow detects the image, keeps its own copy in memory and opens a compact PNG save window. Switch to your browser, copy an order number and paste it as the filename. Replacing the clipboard with text preserves the captured screenshot.
+
+## Features
+
+- Preview, filename and folder selection in a compact dark window.
+- Normal **Ctrl+C / Ctrl+V**, **Enter** to save and **Esc** to dismiss.
+- Automatic `.png` extension and a remembered save folder.
+- Confirmation before replacing an existing PNG.
+- A queue for successive screenshots, with one active save window.
+- Tray controls for pause, detection mode and exit.
+- Event-driven Windows clipboard monitoring.
+- A standalone library API without launching the GUI.
+
+Only one app instance runs per Windows session. A new save window opens on the foreground app's monitor and is brought to the front. It remains nonmodal, so you can switch to other apps. Image processing runs locally without servers or a runtime network connection.
+
+## Get started
+
+Download or clone this repository. Install **Python 3.10+** with **Tcl/Tk**, then run `install.bat` followed by `run.bat` from the project folder. The installer creates a local `.venv`. SnapFlow appears in the Windows notification area. Check the hidden icons menu if its icon is hidden.
+
+Alternatively, install from the project folder with pip.
+
+```powershell
+# Library only
+python -m pip install .
+
+# Library and desktop app
+python -m pip install ".[gui]"
+python -m snapflow
+```
+
+The current desktop UI uses Russian labels. The README is available in English and Ukrainian. The report and defense slides are in Ukrainian.
+
+For offline installation, prepare wheels for your Python version and architecture, including Pillow, pywin32, CustomTkinter, its dependencies and setuptools. Then run `.\install.bat --no-index --find-links "C:\wheels"`.
+
+## Daily use
+
+1. Take a screenshot with **Win + Shift + S** and wait for the save window.
+2. Enter a filename and folder, or choose a folder with **Обзор…**. You can switch to another app, copy text and paste it into the filename.
+3. Press **Enter** or **Сохранить PNG**. If the file exists, confirm replacement or return to editing the name. The last successfully used folder is remembered.
+4. Press **Esc**, **Не сохранять** or close the window to discard SnapFlow's copy. The system clipboard is left intact. The next queued screenshot opens automatically.
+
+The tray menu lets you pause or resume detection, change the detection mode and exit. Pausing preserves already captured images. Exiting discards unsaved images held in memory. Settings are stored locally at `%LOCALAPPDATA%\SnapFlow\settings.json`.
+
+### Detection and limitations
+
+The default **all clipboard images** mode accepts PNG, CF_DIBV5 and CF_DIB. Copying an image from a browser or editor can also open the save window.
+
+The optional **Snipping Tool source** filter checks the clipboard owner's process name. This is approximate and can miss images published by another process or when the process name is unavailable. Switch back to all images if screenshots are missed.
+
+Clipboard reads are triggered by Windows notifications. If the clipboard is replaced before the listener reads an image, only the new content may be available. Every image already captured is kept independently in the queue.
+
+Repeated publications of identical pixels within **1.5 seconds** are merged, including PNG and DIB versions of the same image. Different screenshots are accepted immediately. Two separate identical screenshots taken within that interval are also merged. Set `ClipboardMonitor(duplicate_window=0)` to disable this behavior in the API. Copying text between images resets duplicate comparison.
+
+The project targets Windows 10 and 11. Practical verification has been performed on **Windows 10 with Python 3.13**. Windows 11 still needs separate verification.
+
+## Python API
+
+Importing the library does not launch the GUI or tray. The destination folder must exist in this example.
+
+```python
+from pathlib import Path
+from queue import Empty
+from snapflow import ClipboardMonitor, DetectionMode, PngStorage
+
+folder = Path.home() / "Pictures"
+storage = PngStorage()
+
+with ClipboardMonitor(DetectionMode.ALL_IMAGES) as monitor:
+    try:
+        screenshot = monitor.get(timeout=30)
+    except Empty:
+        print("No image received")
+    else:
+        path = storage.save(screenshot, folder, screenshot.suggested_filename)
+        print(f"Saved {path}")
+```
+
+`get_nowait()` retrieves the oldest queued image or raises `queue.Empty`. Use `pause()` and `resume()` to control new captures. Change `detection_mode` while monitoring to switch filters.
+
+`PngStorage.save()` returns the saved path and raises `FileExistsError` on a filename conflict by default. Pass `overwrite=True` for explicit replacement. Encoding completes in a temporary file before replacement, so encoding or replacement failure preserves the old file.
+
+You can also supply an image from another source. `Screenshot` copies its pixels on construction.
+
+```python
+from pathlib import Path
+from PIL import Image
+from snapflow import PngStorage, Screenshot
+
+with Image.open("input.jpg") as image:
+    screenshot = Screenshot(image)
+
+with screenshot.preview((400, 240)) as preview:
+    print(preview.size)
+
+PngStorage().save(screenshot, Path.cwd(), "output.png")
+```
+
+### Modules
+
+| Module | Responsibility |
+| --- | --- |
+| `clipboard.py` | Win32 notifications, image reading and FIFO queue |
+| `screenshot.py` | Independent pixels, previews and PNG encoding |
+| `storage.py` | Filename validation and protected file writing |
+| `settings.py` | Local settings loading and saving |
+| `gui.py` | Nonmodal CustomTkinter window using the public API |
+| `tray.py` | Windows notification area icon and menu |
+
+## Project materials
+
+- [Ukrainian Word report with screenshots and code](docs/SnapFlow-report.docx)
+- [Ukrainian defense presentation](presentation/SnapFlow-defense.pptx)
+
+Screenshots show the actual app with a neutral sample document.
+
+## Tests
+
+After installation, run the test suite from the project folder.
+
+```powershell
+.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+The 39 tests cover independent image storage, queue handling, pause, filtering, PNG writing, filename conflicts, concurrent saves and settings. Win32 tests exercise the listener lifecycle. GUI tests require the GUI extra and an interactive Windows desktop session.
