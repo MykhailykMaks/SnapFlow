@@ -115,6 +115,8 @@ flowchart LR
 
 ### Граф коду Graphify
 
+[**Відкрийте інтерактивний граф**](https://mykhailykmaks.github.io/SnapFlow/), щоб знайти клас або натиснути на вузол і переглянути його зв’язки.
+
 Graphify побудував граф із 183 вузлами та 339 зв’язками на основі восьми модулів Python. Натисніть на зображення, щоб відкрити SVG у повному розмірі.
 
 [![Граф Graphify з основними класами SnapFlow та зв’язками між ними](docs/assets/graphify.svg)](docs/assets/graphify.svg)

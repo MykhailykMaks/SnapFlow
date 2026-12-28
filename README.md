@@ -115,6 +115,8 @@ Start with [`__init__.py`](snapflow/__init__.py) for the public library exports 
 
 ### Graphify code graph
 
+[**Open the interactive graph**](https://mykhailykmaks.github.io/SnapFlow/) to search for a class or click a node and inspect its connections.
+
 Graphify mapped 183 nodes and 339 relationships from the eight Python modules. Select the image to open the full-size SVG.
 
 [![Graphify graph of SnapFlow showing the main classes and their connections](docs/assets/graphify.svg)](docs/assets/graphify.svg)
