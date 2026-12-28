@@ -113,6 +113,12 @@ The background listener subscribes to `WM_CLIPBOARDUPDATE` through a hidden Win3
 
 Start with [`__init__.py`](snapflow/__init__.py) for the public library exports or [`__main__.py`](snapflow/__main__.py) for desktop startup.
 
+### Graphify code graph
+
+Graphify mapped 183 nodes and 339 relationships from the eight Python modules. Select the image to open the full-size SVG.
+
+[![Graphify graph of SnapFlow showing the main classes and their connections](docs/assets/graphify.svg)](docs/assets/graphify.svg)
+
 ## Python API
 
 Importing the library does not launch the GUI or tray. The destination folder must exist in this example.
