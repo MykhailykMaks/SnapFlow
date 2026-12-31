@@ -14,6 +14,8 @@ A Python library and desktop app for Windows 10 and 11
 
 </div>
 
+When a university assignment called for a Python library, I picked a problem I kept running into at work. Copying text to name a screenshot replaced the image on my clipboard. That library grew into SnapFlow, the Windows app I now use every day.
+
 ![SnapFlow save window with a sample document](docs/assets/save-window.png)
 
 SnapFlow helps you name and organize screenshots as you take them. Press **Win + Shift + S** and a save window opens with a preview. You can switch apps, copy an order number or ticket ID and paste it as the filename. SnapFlow keeps its own copy of the image while you use the clipboard.
